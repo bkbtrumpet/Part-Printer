@@ -95,10 +95,29 @@
      Returns { name, fam, variant, nums:[...], start, end, used:Set(index) } or null.
      opts.ocr = true: abbreviations only count on short lines. */
   function findInstrument(text, opts) {
-    opts = opts || {};
+    return findAt(tokenize(text), 0, new Set(), opts || {});
+  }
+
+  /* Every instrument in a request, in order: "flute and trombone 2" -> Flute, Trombone 2. */
+  function findAllInstruments(text, opts) {
     const toks = tokenize(text);
+    const taken = new Set();
+    const out = [];
+    let from = 0;
+    for (;;) {
+      const f = findAt(toks, from, taken, opts || {});
+      if (!f) break;
+      f.used.forEach((k) => taken.add(k));
+      out.push(f);
+      from = f.end + 1;
+    }
+    return out;
+  }
+
+  function findAt(toks, from, taken, opts) {
     const shortLine = toks.length <= 6;
-    for (let i = 0; i < toks.length; i++) {
+    for (let i = from; i < toks.length; i++) {
+      if (taken.has(i)) continue;
       for (const p of PATTERNS) {
         if (p.abbr && opts.ocr && !shortLine) continue;
         if (i + p.toks.length > toks.length) continue;
@@ -113,14 +132,14 @@
         for (let k = start; k <= end; k++) used.add(k);
         const nums = new Set();
         // Walk right past filler, collecting numbers.
-        for (let j = end + 1; j < toks.length; j++) {
+        for (let j = end + 1; j < toks.length && !taken.has(j); j++) {
           const n = numberOf(toks[j]);
           if (n !== null) { nums.add(n); used.add(j); continue; }
           if (FILLER.has(toks[j])) { used.add(j); continue; }
           break;
         }
         // Walk left the same way.
-        for (let j = start - 1; j >= 0; j--) {
+        for (let j = start - 1; j >= 0 && !taken.has(j); j--) {
           const n = numberOf(toks[j]);
           if (n !== null) { nums.add(n); used.add(j); continue; }
           if (FILLER.has(toks[j])) { used.add(j); continue; }
@@ -129,7 +148,7 @@
         return {
           name: p.name, fam: p.fam, variant: p.variant,
           nums: Array.from(nums).sort((a, b) => a - b),
-          tokens: toks, used,
+          tokens: toks, used, end,
         };
       }
     }
@@ -157,11 +176,12 @@
 
   /* Split a search like "2nd trumpet sleigh ride" into the part and the title words. */
   function parseQuery(q) {
-    const found = findInstrument(q);
+    const found = findAllInstruments(q);
     const toks = tokenize(q);
-    if (!found) return { part: null, titleWords: toks };
-    const titleWords = toks.filter((t, i) => !found.used.has(i));
-    return { part: found, titleWords };
+    const used = new Set();
+    found.forEach((f) => f.used.forEach((k) => used.add(k)));
+    const titleWords = toks.filter((t, i) => !used.has(i) && !STOP.has(t));
+    return { parts: found, part: found[0] || null, titleWords };
   }
 
   /* Header detection on one page of OCR text. Ignores lines that are just the song title. */
@@ -240,7 +260,7 @@
     return Array.from(new Set(out));
   })();
 
-  const api = { tokenize, findInstrument, labelFor, labelMatches, parseQuery, detectFromOcr, titleScore, isNewPart, similarity, SUGGESTIONS };
+  const api = { tokenize, findInstrument, findAllInstruments, labelFor, labelMatches, parseQuery, detectFromOcr, titleScore, isNewPart, similarity, SUGGESTIONS };
   root.PartParse = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : this);
