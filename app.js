@@ -307,8 +307,8 @@
 
     if (!q) { renderSongList(view, songs, 'All music'); return; }
 
-    const { part, titleWords } = P.parseQuery(q);
-    if (!part) {
+    const { parts: wanted, titleWords } = P.parseQuery(q);
+    if (!wanted.length) {
       const scored = songs.map((s) => ({ s, sc: P.titleScore(titleWords, s.title) })).filter((x) => x.sc >= 0.5).sort((a, b) => b.sc - a.sc);
       if (!scored.length) {
         view.append(el('div', { class: 'empty' }, el('p', null, 'Nothing matches “' + q + '”. Check the spelling, or search by part, like “horn 1”.')));
@@ -322,7 +322,7 @@
     songs.forEach((s) => {
       const sc = P.titleScore(titleWords, s.title);
       if (titleWords.length && sc < 0.5) return;
-      partsOf(s).forEach((p) => { if (P.labelMatches(p.label, part)) matches.push({ song: s, part: p, sc }); });
+      partsOf(s).forEach((p) => { if (wanted.some((w) => P.labelMatches(p.label, w))) matches.push({ song: s, part: p, sc }); });
     });
     matches.sort((a, b) => b.sc - a.sc || a.song.title.localeCompare(b.song.title));
     if (titleWords.length && matches.length) {
@@ -330,10 +330,10 @@
       for (let i = matches.length - 1; i >= 0; i--) if (matches[i].sc < top - 0.25) matches.splice(i, 1);
     }
 
-    const want = P.labelFor(part);
+    const want = wanted.map(P.labelFor).join(' + ');
     if (!matches.length) {
       view.append(el('div', { class: 'empty' }, el('p', null,
-        titleWords.length ? 'No ' + want + ' part found in a song matching “' + titleWords.join(' ') + '”.' : 'No song has a ' + want + ' part labeled yet.')));
+        titleWords.length ? 'No ' + want + (wanted.length > 1 ? ' parts' : ' part') + ' found in a song matching “' + titleWords.join(' ') + '”.' : 'No song has ' + (wanted.length > 1 ? 'any of these parts' : 'a ' + want + ' part') + ' labeled yet.')));
       return;
     }
     const checks = [];
@@ -353,7 +353,8 @@
       el('span', { class: 'spacer' }), dlBtn, printBtn));
     matches.forEach((m, i) => {
       const cb = el('input', { type: 'checkbox', id: 'm' + i, onchange: sync });
-      cb.checked = matches.length === 1 || !titleWords.length ? true : i === 0;
+      // With a song named, check every requested part in the best-matching song; otherwise check everything.
+      cb.checked = !titleWords.length || m.song.id === matches[0].song.id;
       checks.push(cb);
       view.append(el('div', { class: 'match' }, cb,
         el('label', { class: 'match-body', for: 'm' + i },
@@ -634,7 +635,7 @@
     try {
       await navigator.serviceWorker.register('sw.js');
       await navigator.serviceWorker.ready;
-      const ok = await caches.has('part-finder-v1');
+      const ok = await caches.has('part-finder-v2');
       s.textContent = ok ? 'Ready to work offline.' : 'Saving the app for offline use…';
       if (!ok) setTimeout(updateOfflineStatus, 3000);
     } catch (e) { s.textContent = 'Offline mode isn’t available here: ' + (e.message || e); }
