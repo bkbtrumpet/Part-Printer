@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Part Finder</title>
+<meta name="theme-color" content="#1E2B47">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Part Finder">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root {
+  color-scheme: light;
+  --folder: #1E2B47;
+  --folder-2: #2A3A5E;
+  --brass: #B7832F;
+  --brass-soft: #F3E6CC;
+  --paper: #F6F8FB;
+  --sheet: #FFFFFF;
+  --line: #D5DCE6;
+  --text: #1B2233;
+  --muted: #5B6678;
+  --ok: #2F7A57;
+  --warn: #9A5410;
+  --warn-soft: #FBEBD8;
+  --danger: #A33A2E;
+  --focus: #3B6FD8;
+  --on-folder: #EEF1F7;
+  --serif: "Palatino Linotype", Palatino, "Book Antiqua", "Iowan Old Style", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --folder: #141C2F;
+    --folder-2: #1D2840;
+    --brass: #D9A64E;
+    --brass-soft: #3A2F1C;
+    --paper: #10141D;
+    --sheet: #181E2A;
+    --line: #2C3546;
+    --text: #E6EAF2;
+    --muted: #9AA5B8;
+    --ok: #5FBF8F;
+    --warn: #E5A25A;
+    --warn-soft: #3A2A18;
+    --danger: #E07A6E;
+    --focus: #7FA6FF;
+    --on-folder: #E6EAF2;
+  }
+}
+*, *::before, *::after { box-sizing: inherit; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--text); font: 16px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--folder); z-index: 30; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Folder cover */
+.cover { background: var(--folder); color: var(--on-folder); padding: 18px 20px 26px; }
+.cover-inner { max-width: 1040px; margin: 0 auto; }
+.cover-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { font-family: var(--serif); font-size: 1.6rem; letter-spacing: .01em; margin: 0; color: var(--brass); font-weight: 600; }
+.cover-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--sheet); color: var(--text); border-radius: 8px; padding: 9px 14px; cursor: pointer; min-height: 42px; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--brass); border-color: var(--brass); color: #1B1406; font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn.ghost-light { background: transparent; color: var(--on-folder); border-color: rgba(255,255,255,.28); }
+.btn.ghost-light:hover { border-color: rgba(255,255,255,.6); }
+.btn.danger { color: var(--danger); }
+.btn.small { min-height: 34px; padding: 5px 10px; font-size: .9rem; }
+.btn:disabled { opacity: .5; cursor: default; }
+
+.search-wrap { margin-top: 18px; }
+.search { width: 100%; font-size: 1.25rem; padding: 14px 16px; border-radius: 10px; border: 2px solid transparent; background: var(--sheet); color: var(--text); }
+.search:focus { border-color: var(--brass); outline: none; }
+.search-hint { margin: 8px 2px 0; color: rgba(238,241,247,.72); font-size: .92rem; }
+
+main { max-width: 1040px; margin: 0 auto; padding: 20px; }
+
+/* Notices */
+.notice { border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; background: var(--warn-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
+.notice strong { color: var(--warn); }
+.progress-card { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+.bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+.bar > span { display: block; height: 100%; width: 0; background: var(--brass); transition: width .2s; }
+
+/* Results */
+.results-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+.results-head h2 { font-family: var(--serif); font-weight: 600; font-size: 1.3rem; margin: 0; }
+.results-head .spacer { flex: 1; }
+.count { color: var(--muted); }
+
+.song { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+.song-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.song-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; margin: 0; }
+.song-meta { color: var(--muted); font-size: .9rem; }
+.song-top .tools { margin-left: auto; display: flex; gap: 6px; }
+.badge { display: inline-block; font-size: .8rem; padding: 2px 8px; border-radius: 99px; background: var(--warn-soft); color: var(--warn); }
+
+/* Part tabs: shaped like folder tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tab { border: 1px solid var(--line); border-bottom-width: 3px; background: var(--paper); border-radius: 8px 8px 3px 3px; padding: 5px 11px; cursor: pointer; font-size: .92rem; }
+.tab:hover { border-bottom-color: var(--brass); }
+.tab .pg { color: var(--muted); font-size: .8rem; margin-left: 4px; }
+
+.match { display: flex; align-items: center; gap: 12px; background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
+.match input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--brass); flex: none; }
+.match-body { flex: 1; min-width: 0; }
+.match-title { font-family: var(--serif); font-weight: 600; }
+.match-part { color: var(--muted); font-size: .92rem; }
+.match .btn { flex: none; }
+
+.empty { text-align: center; padding: 48px 16px; color: var(--muted); }
+.empty h2 { font-family: var(--serif); color: var(--text); font-weight: 600; }
+
+/* Review */
+.review-head { display: grid; gap: 12px; grid-template-columns: 1fr auto; align-items: end; margin-bottom: 14px; }
+.review-head label { display: block; font-size: .9rem; color: var(--muted); }
+.review-head input { width: 100%; font-family: var(--serif); font-size: 1.3rem; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); }
+.review-actions { display: flex; gap: 8px; }
+.review-layout { display: grid; grid-template-columns: 240px 1fr; gap: 18px; align-items: start; }
+.summary { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; max-height: calc(100vh - 40px); overflow: auto; }
+.summary h3 { font-family: var(--serif); font-weight: 600; margin: 0 0 8px; font-size: 1.05rem; }
+.summary ol { margin: 0; padding-left: 0; list-style: none; }
+.summary li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: .92rem; }
+.summary li span:last-child { color: var(--muted); white-space: nowrap; }
+.help { color: var(--muted); font-size: .9rem; margin: 0 0 12px; max-width: 70ch; }
+.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.page { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.page.starts { border-color: var(--brass); box-shadow: inset 0 3px 0 var(--brass); }
+.page.skip { opacity: .55; }
+.page img { width: 100%; aspect-ratio: 8.5 / 11; object-fit: contain; object-position: top; background: #fff; border: 1px solid var(--line); border-radius: 4px; cursor: zoom-in; display: block; }
+.page-num { display: flex; justify-content: space-between; font-size: .82rem; color: var(--muted); }
+.page-num .auto { color: var(--ok); }
+.page-read { font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.page input { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); font-size: .95rem; }
+.page input::placeholder { color: var(--muted); opacity: .85; }
+
+/* Zoom dialog */
+dialog { border: none; border-radius: 12px; padding: 0; max-width: min(960px, 96vw); width: 96vw; background: var(--sheet); color: var(--text); }
+dialog::backdrop { background: rgba(10,14,24,.6); }
+.dlg-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.dlg-bar strong { font-family: var(--serif); }
+.dlg-bar .btn { margin-left: auto; }
+.dlg-body { max-height: 80vh; overflow: auto; background: #fff; }
+.dlg-body img { width: 100%; display: block; }
+.dlg-text { padding: 12px 16px; }
+.dlg-text label { display: block; margin: 10px 0 4px; }
+.dlg-text input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); }
+
+footer { max-width: 1040px; margin: 10px auto 30px; padding: 0 20px; color: var(--muted); font-size: .85rem; display: flex; gap: 14px; flex-wrap: wrap; }
+
+.busy { position: fixed; inset: 0; background: rgba(10,14,24,.55); display: grid; place-items: center; z-index: 50; }
+.busy div { background: var(--sheet); color: var(--text); padding: 18px 22px; border-radius: 10px; max-width: 80vw; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .review-layout { grid-template-columns: 1fr; }
+  .summary { position: static; max-height: none; }
+  .review-head { grid-template-columns: 1fr; }
+  .pages { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .bar > span { transition: none; } }
+
+/* Printing: only the prepared pages */
+#print-area { display: none; }
+@page { margin: 0.2in; }
+@page land { size: landscape; }
+@media print {
+  :root { padding: 0; }
+  body { background: #fff; }
+  body::before { display: none; }
+  body > *:not(#print-area) { display: none !important; }
+  #print-area { display: block; }
+  .print-page { break-after: page; page-break-after: always; display: flex; justify-content: center; align-items: flex-start; height: 10.55in; }
+  .print-page:last-child { break-after: auto; page-break-after: auto; }
+  .print-page.landscape { page: land; height: 8.05in; }
+  .print-page img { max-width: 100%; max-height: 100%; object-fit: contain; }
+}
+</style>
+</head>
+<body>
+<header class="cover">
+  <div class="cover-inner">
+    <div class="cover-top">
+      <h1 class="brand">Part Finder</h1>
+      <div class="cover-actions">
+        <button class="btn primary" id="add-btn" type="button">Add music</button>
+        <button class="btn ghost-light" id="export-btn" type="button">Back up library</button>
+        <button class="btn ghost-light" id="import-btn" type="button">Restore backup</button>
+      </div>
+    </div>
+    <div class="search-wrap" id="search-wrap">
+      <label class="sr-only" for="search">Find a part</label>
+      <input class="search" id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Which part do you need?">
+      <p class="search-hint">Try “trumpet 2 sleigh ride”, “2nd flute”, or a song title.</p>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div id="notices"></div>
+  <div id="progress" class="progress-card" hidden>
+    <div id="progress-text">Working…</div>
+    <div class="bar"><span id="progress-bar"></span></div>
+  </div>
+  <section id="library-view"></section>
+  <section id="review-view" hidden></section>
+</main>
+
+<footer>
+  <span id="offline-status">Checking offline mode…</span>
+  <span id="storage-status"></span>
+</footer>
+
+<input type="file" id="file-input" accept="application/pdf,.pdf" multiple hidden>
+<input type="file" id="backup-input" accept=".partfinder,application/octet-stream" hidden>
+
+<dialog id="zoom">
+  <div class="dlg-bar"><strong id="zoom-title">Page</strong><button class="btn small" id="zoom-close" type="button">Close</button></div>
+  <div class="dlg-body"><img id="zoom-img" alt=""></div>
+  <div class="dlg-text"><details><summary>What the scan read at the top of this page</summary><pre id="zoom-ocr" style="white-space:pre-wrap;font-size:.85rem"></pre></details></div>
+</dialog>
+
+<div id="busy" class="busy" hidden><div id="busy-text">Preparing pages…</div></div>
+<div id="print-area"></div>
+<datalist id="part-names"></datalist>
+
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/tesseract.min.js"></script>
+<script src="parts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
