@@ -1,5 +1,6 @@
-/* Part Finder service worker: keeps the whole app on the device so it runs offline. */
-const CACHE = 'part-finder-v1';
+/* Part Finder service worker: keeps the whole app on the device so it runs offline.
+   When you change any app file, bump the version here (and in app.js) so devices update. */
+const CACHE = 'part-finder-v2';
 const FILES = [
   './', 'index.html', 'app.js', 'parts.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
@@ -9,7 +10,7 @@ const FILES = [
   'vendor/eng.traineddata.gz',
 ];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE + '-tmp').then((c) => c.addAll(FILES))
+  e.waitUntil(caches.open(CACHE + '-tmp').then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
     .then(async () => {
       // Only publish the cache once every file is in, so "ready offline" is never half true.
       const tmp = await caches.open(CACHE + '-tmp');
